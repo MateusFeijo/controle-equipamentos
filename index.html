@@ -1,0 +1,360 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Controle de Equipamentos</title>
+
+<style>
+* { box-sizing: border-box; }
+
+body {
+  font-family: Arial, sans-serif;
+  margin: 12px;
+  background: #fafafa;
+}
+
+h2 { text-align: center; }
+
+input, select, button, textarea {
+  width: 100%;
+  padding: 12px;
+  margin: 6px 0;
+  font-size: 16px;
+}
+
+button {
+  border: none;
+  border-radius: 6px;
+  background: #007bff;
+  color: #fff;
+}
+
+textarea { min-height: 90px; }
+
+.card {
+  border: 1px solid #ddd;
+  padding: 10px;
+  margin-top: 10px;
+  border-radius: 8px;
+  background: #fff;
+}
+
+.section { margin-top: 10px; }
+
+.header {
+  display: flex;
+  justify-content: space-between;
+  background: #f2f2f2;
+  padding: 10px;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.list { display: none; padding-left: 10px; }
+
+.item {
+  border-bottom: 1px solid #eee;
+  padding: 8px 0;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 14px;
+}
+
+.small { font-size: 13px; color: #666; }
+
+.fab {
+  position: fixed;
+  top: 15px;
+  right: 15px;
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  font-size: 26px;
+  background: #007bff;
+  color: #fff;
+  z-index: 1000;
+}
+
+.modal {
+  display: none;
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,.5);
+}
+
+.modal-content {
+  background: white;
+  padding: 15px;
+  margin: 20% auto;
+  width: 92%;
+  max-width: 360px;
+  border-radius: 10px;
+}
+
+#editResult {
+  max-height: 320px;
+  overflow-y: auto;
+  margin-top: 10px;
+  border: 1px solid #eee;
+  border-radius: 6px;
+  padding: 6px;
+  background: #fafafa;
+}
+</style>
+</head>
+
+<body>
+
+<h2>📦 Controle de Equipamentos</h2>
+
+<h3>Adicionar Equipamentos</h3>
+
+<select id="equipmentTech"></select>
+
+<select id="equipmentType" onchange="toggleMeter()">
+  <option value="">Tipo</option>
+  <option>ONU</option>
+  <option>ROTEADOR</option>
+  <option>CABO DE REDE</option>
+  <option>DROP</option>
+  <option>SWITCH</option>
+  <option>PRKS</option>
+</select>
+
+<div id="meterField" style="display:none;">
+  <input id="equipmentMeter" type="number" placeholder="Metragem (m)">
+</div>
+
+<textarea id="equipmentSerials" placeholder="Digite um serial por linha"></textarea>
+
+<select id="equipmentMonth">
+  <option value="">Mês</option>
+  <option>Janeiro</option><option>Fevereiro</option><option>Março</option>
+  <option>Abril</option><option>Maio</option><option>Junho</option>
+  <option>Julho</option><option>Agosto</option><option>Setembro</option>
+  <option>Outubro</option><option>Novembro</option><option>Dezembro</option>
+</select>
+
+<button onclick="addEquipments()">Salvar Equipamentos</button>
+
+<hr>
+
+<h3>Pesquisar Técnico</h3>
+
+<select id="searchTechSelect" onchange="searchTech()"></select>
+
+<select id="searchMonthSelect" onchange="searchTech()">
+  <option value="">Todos os meses</option>
+  <option>Janeiro</option><option>Fevereiro</option><option>Março</option>
+  <option>Abril</option><option>Maio</option><option>Junho</option>
+  <option>Julho</option><option>Agosto</option><option>Setembro</option>
+  <option>Outubro</option><option>Novembro</option><option>Dezembro</option>
+</select>
+
+<div id="techResult"></div>
+
+<button class="fab" onclick="openMainMenu()">+</button>
+
+<div class="modal" id="mainMenu">
+  <div class="modal-content">
+    <button onclick="openAddTech()">Adicionar Técnico</button>
+    <button onclick="openEdit()">Editar Equipamentos</button>
+    <button onclick="openRemoveTech()">Excluir Técnico</button>
+    <button onclick="closeModals()">Cancelar</button>
+  </div>
+</div>
+
+<div class="modal" id="editModal">
+  <div class="modal-content">
+    <h3>Editar Equipamentos</h3>
+
+    <select id="editTechSelect" onchange="renderEdit()"></select>
+
+    <select id="editMonthSelect" onchange="renderEdit()">
+      <option value="">Todos os meses</option>
+      <option>Janeiro</option><option>Fevereiro</option><option>Março</option>
+      <option>Abril</option><option>Maio</option><option>Junho</option>
+      <option>Julho</option><option>Agosto</option><option>Setembro</option>
+      <option>Outubro</option><option>Novembro</option><option>Dezembro</option>
+    </select>
+
+    <div id="editResult"></div>
+
+    <button onclick="deleteSelected()">Excluir Selecionados</button>
+    <button onclick="closeModals()">Fechar</button>
+  </div>
+</div>
+
+<div class="modal" id="addTechModal">
+  <div class="modal-content">
+    <input id="newTechName" placeholder="Nome do técnico">
+    <button onclick="addTech()">Salvar</button>
+    <button onclick="closeModals()">Cancelar</button>
+  </div>
+</div>
+
+<div class="modal" id="removeTechModal">
+  <div class="modal-content">
+    <select id="removeTechSelect"></select>
+    <button onclick="removeTech()">Excluir Técnico</button>
+    <button onclick="closeModals()">Cancelar</button>
+  </div>
+</div>
+
+<script>
+let techs = JSON.parse(localStorage.getItem('techs')) || [];
+
+function save() {
+  localStorage.setItem('techs', JSON.stringify(techs));
+  renderSelects();
+}
+
+function renderSelects() {
+  [equipmentTech, searchTechSelect, editTechSelect, removeTechSelect].forEach(sel=>{
+    sel.innerHTML = '<option value="">Selecione</option>';
+  });
+
+  techs.forEach((t,i)=>{
+    [equipmentTech, searchTechSelect, editTechSelect, removeTechSelect].forEach(sel=>{
+      const o=document.createElement('option');
+      o.value=i; o.textContent=t.name;
+      sel.appendChild(o);
+    });
+  });
+}
+
+function toggleMeter() {
+  meterField.style.display =
+    equipmentType.value==='CABO DE REDE'||equipmentType.value==='DROP'
+    ? 'block':'none';
+}
+
+function addEquipments() {
+  const t=equipmentTech.value,type=equipmentType.value,month=equipmentMonth.value;
+  const meter=equipmentMeter.value;
+  const serials=equipmentSerials.value.split('\n').map(s=>s.trim()).filter(Boolean);
+
+  if(t===''||!type||!month||!serials.length) return alert('Preencha tudo');
+  if((type==='CABO DE REDE'||type==='DROP')&&!meter) return alert('Metragem');
+
+  serials.forEach(s=>{
+    techs[t].equipments.push({type,serial:s,month,meter:meter||null});
+  });
+
+  save();
+  equipmentSerials.value='';
+  equipmentMeter.value='';
+}
+
+function toggle(id){
+  const el=document.getElementById(id);
+  el.style.display=el.style.display==='none'?'block':'none';
+}
+
+function searchTech(){
+  const t=searchTechSelect.value,m=searchMonthSelect.value;
+  techResult.innerHTML='';
+  if(t==='') return;
+
+  const types=['ONU','ROTEADOR','CABO DE REDE','DROP','SWITCH','PRKS'];
+  let html=`<div class="card"><h3>${techs[t].name}</h3>`;
+
+  types.forEach(tp=>{
+    const list=techs[t].equipments.filter(e=>e.type===tp &&(!m||e.month===m));
+    const id=`v-${t}-${tp.replace(/\s/g,'')}`;
+    html+=`
+    <div class="section">
+      <div class="header" onclick="toggle('${id}')">
+        <strong>${tp}</strong><span>${list.length}</span>
+      </div>
+      <div class="list" id="${id}">
+        ${list.map(e=>`
+          <div class="item">
+            <span>${e.serial}${e.meter?' - '+e.meter+'m':''}</span>
+            <span class="small">${e.month}</span>
+          </div>
+        `).join('')||'<div class="small">Nenhum</div>'}
+      </div>
+    </div>`;
+  });
+
+  techResult.innerHTML=html+'</div>';
+}
+
+function openEdit(){
+  closeModals();
+  editModal.style.display='block';
+  renderEdit();
+}
+
+function renderEdit(){
+  const t=editTechSelect.value,m=editMonthSelect.value;
+  editResult.innerHTML='';
+  if(t==='') return;
+
+  let html='';
+  techs[t].equipments.forEach((e,i)=>{
+    if(!m||e.month===m){
+      html+=`
+      <div class="item">
+        <span>${e.type} - ${e.serial} (${e.month})</span>
+        <input type="checkbox" data-i="${i}">
+      </div>`;
+    }
+  });
+
+  editResult.innerHTML=html||'<div class="small">Nenhum</div>';
+}
+
+function deleteSelected(){
+  const t=editTechSelect.value;
+  if(t==='') return;
+
+  const checks=[...editResult.querySelectorAll('input:checked')];
+  if(!checks.length) return alert('Nenhum equipamento selecionado');
+
+  let msg = 'Tem certeza que deseja excluir os seguintes equipamentos?\n\n';
+
+  const indexes = checks.map(c => +c.dataset.i).sort((a,b)=>b-a);
+
+  indexes.forEach(i=>{
+    const e = techs[t].equipments[i];
+    msg += `• ${e.type} | ${e.serial} | ${e.month}\n`;
+  });
+
+  if(!confirm(msg)) return;
+
+  indexes.forEach(i=>techs[t].equipments.splice(i,1));
+  save();
+  renderEdit();
+}
+
+function addTech(){
+  if(!newTechName.value.trim())return;
+  techs.push({name:newTechName.value.trim(),equipments:[]});
+  save();closeModals();
+}
+
+function removeTech(){
+  const i=removeTechSelect.value;
+  if(i===''||!confirm('Excluir técnico e todos os equipamentos?'))return;
+  techs.splice(i,1);save();closeModals();
+}
+
+function openMainMenu(){mainMenu.style.display='block';}
+function openAddTech(){closeModals();addTechModal.style.display='block';}
+function openRemoveTech(){closeModals();removeTechModal.style.display='block';}
+function closeModals(){
+  mainMenu.style.display='none';
+  addTechModal.style.display='none';
+  removeTechModal.style.display='none';
+  editModal.style.display='none';
+}
+
+renderSelects();
+</script>
+
+</body>
+</html>
